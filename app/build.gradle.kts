@@ -9,9 +9,15 @@ plugins {
 // Samsung Health Sensor SDK.
 // Download samsung-health-sensor-api.aar from https://developer.samsung.com/health/sensor
 // (it sits behind a Samsung account sign-in) and drop it in app/libs/.
+// Any samsung-health-sensor-api*.aar in app/libs is picked up, so both the plain name and
+// Samsung's versioned name (samsung-health-sensor-api-1.4.1.aar) work.
 // When the file is present it is used and the stand-in below is ignored.
-val samsungSdkFile: File = file("libs/samsung-health-sensor-api.aar")
-val hasSamsungSdk: Boolean = samsungSdkFile.exists()
+val samsungSdkFile: File? = file("libs")
+    .listFiles { candidate ->
+        candidate.isFile && candidate.name.startsWith("samsung-health-sensor-api") && candidate.extension == "aar"
+    }
+    ?.minByOrNull { it.name }
+val hasSamsungSdk: Boolean = samsungSdkFile != null
 
 android {
     namespace = "com.hrvminute.watch"
@@ -60,9 +66,7 @@ kotlin {
 }
 
 dependencies {
-    if (hasSamsungSdk) {
-        implementation(files(samsungSdkFile))
-    }
+    samsungSdkFile?.let { sdk -> implementation(files(sdk)) }
 
     val wearCompose = "1.4.0"
     implementation("androidx.wear.compose:compose-material:$wearCompose")
